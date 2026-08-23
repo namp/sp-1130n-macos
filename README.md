@@ -9,29 +9,69 @@ The official macOS driver supports USB but not the scanner's LAN interface.
 This project implements the LAN protocol and translates it to the eSCL
 protocol already understood by macOS.
 
-> Tested with an SP-1130N on macOS 26. The installer contains a universal
-> Apple Silicon + Intel executable. Reports from other macOS versions and
-> related SP-series scanners are welcome, but those combinations are not yet
-> claimed as supported.
+## Supported Macs and test status
+
+The package contains one `universal2` executable with both macOS processor
+architectures:
+
+| Mac | Executable included | Physical scan tested |
+|---|---|---|
+| Apple Silicon (`arm64`) | Yes | Yes, with an SP-1130N on macOS 26 |
+| Intel (`x86_64`) | Yes | Not yet; Intel testers are wanted |
+
+GitHub CI builds and inspects both architectures, but that only proves that
+the Intel executable is present and starts correctly. It does **not** replace
+a real scan on Intel hardware. Intel support should therefore be considered
+provisional until somebody reports a successful physical scan.
+
+The build targets modern macOS (10.15 or newer), but only macOS 26 has been
+tested with physical hardware. “Universal” means Intel plus Apple Silicon; it
+does **not** mean every historical Mac. PowerPC Macs and macOS versions older
+than 10.15 are not supported.
+
+Related SP-series scanner models are also unverified. Do not assume that
+protocol similarity makes them safe to use.
 
 See the detailed [compatibility matrix](docs/compatibility.md).
 
 ## Install
 
 1. Download `SP1130N-LAN-eSCL-*.pkg` from [Releases](../../releases).
-2. Right-click the package and choose **Open**. Confirm the unsigned-package
-   warning and complete the installation.
-3. Put paper in the ADF and wait up to two minutes for first discovery.
-4. Open **Image Capture** and select **Ricoh SP-1130N** under Shared.
+2. In Finder, right-click the package and choose **Open**. A normal
+   double-click may be blocked by Gatekeeper.
+3. Confirm the warning and enter an administrator password. If macOS still
+   blocks it, open **System Settings → Privacy & Security** and use
+   **Open Anyway** for this package.
+4. Put paper in the ADF and wait up to two minutes for first discovery.
+5. Open **Image Capture** and select **Ricoh SP-1130N** under Shared.
 
 The release package has no runtime dependencies: no Homebrew, Python, Xcode,
 vendor driver, VM, or files from the machine that built it. It discovers the
 scanner on the Mac's active IPv4 networks and stores only the discovered
 address in its local configuration.
 
-The package is currently unsigned and not notarized because the project does
-not have an Apple Developer ID. Its source and reproducible build scripts are
-in this repository. See [Security](#security-and-privacy) before installing.
+## Important: unsigned and not notarized
+
+The package does not have an Apple **Developer ID Installer** signature and
+has not been submitted to Apple's notarization service. The project currently
+has no Apple-issued Developer ID certificate.
+
+Consequences for users:
+
+- macOS cannot automatically verify the publisher.
+- Gatekeeper may block a normal double-click and show “Apple could not verify
+  this package” or a similar warning.
+- Installation requires the explicit right-click **Open** or
+  **Privacy & Security → Open Anyway** flow described above.
+- The package still requests an administrator password because it installs a
+  system LaunchDaemon.
+
+That warning means “publisher not verified by Apple”; it is not, by itself,
+proof that the package is malicious. Conversely, manually opening it is not a
+security guarantee. Review the source and verify the release checksum before
+installing. A normal warning-free double-click installation would require the
+maintainer to obtain an Apple Developer ID, sign the package, submit it for
+notarization, and staple the notarization result.
 
 ## What works
 
