@@ -1,0 +1,7 @@
+#!/bin/bash
+set -euo pipefail
+CONF="/Library/Application Support/sp1130n-escl/scanner.conf"
+if [ -f "$CONF" ]; then
+  cp "$CONF" /tmp/sp1130n-escl-scanner.conf.bak
+fi
+exit 0

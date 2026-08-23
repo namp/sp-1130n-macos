@@ -1,0 +1,64 @@
+name: Bug report
+description: Report an installation, discovery, or scanning problem
+title: "[Bug]: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not post scanner serial numbers, MAC addresses, usernames, passwords, or unrelated network data.
+  - type: input
+    id: model
+    attributes:
+      label: Scanner model
+      placeholder: SP-1130N
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version and Mac architecture
+      placeholder: macOS 26.0, Apple Silicon
+    validations:
+      required: true
+  - type: input
+    id: release
+    attributes:
+      label: Driver release
+      placeholder: v1.8.0
+    validations:
+      required: true
+  - type: dropdown
+    id: stage
+    attributes:
+      label: Failure stage
+      options:
+        - Package installation
+        - Scanner discovery
+        - Scanner appears but cannot scan
+        - Incomplete or incorrect pages
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Include exact steps and expected behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Redacted diagnostics
+      description: Output from launchctl, the last 50 bridge-log lines, and the local eSCL curl test. Redact personal data.
+      render: shell
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy check
+      options:
+        - label: I removed usernames, hostnames, serial numbers, MAC addresses, and unrelated IP addresses.
+          required: true

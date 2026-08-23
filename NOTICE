@@ -1,0 +1,9 @@
+SP-1130N network scanner bridge for macOS
+
+This repository contains an independently written implementation of protocol
+behaviour needed for interoperability. It does not contain Ricoh/PFU driver
+binaries, firmware, copyrighted manuals, or extracted vendor assets.
+
+Ricoh, PFU, PaperStream, SP-1130N, macOS, and AirScan are trademarks of their
+respective owners. Their use identifies compatible products and protocols and
+does not imply affiliation or endorsement.

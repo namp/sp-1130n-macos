@@ -1,0 +1,44 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -r requirements-build.txt
+      - run: make check
+      - run: ./scripts/build-binary.sh
+      - name: Build package
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          VERSION="${TAG#v}"
+          VERSION="$VERSION" ./scripts/build-pkg.sh
+          shasum -a 256 "dist/SP1130N-LAN-eSCL-${VERSION}.pkg" > \
+            "dist/SP1130N-LAN-eSCL-${VERSION}.pkg.sha256"
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          VERSION="${TAG#v}"
+          PRERELEASE=()
+          case "$TAG" in *-*) PRERELEASE+=(--prerelease);; esac
+          gh release create "$TAG" \
+            "dist/SP1130N-LAN-eSCL-${VERSION}.pkg" \
+            "dist/SP1130N-LAN-eSCL-${VERSION}.pkg.sha256" \
+            --verify-tag \
+            --generate-notes \
+            --title "$TAG" \
+            --notes "Unsigned universal macOS installer (Apple Silicon + Intel). Right-click the package and choose Open. No Python, Homebrew, Xcode, or vendor driver is required at runtime." \
+            "${PRERELEASE[@]}"

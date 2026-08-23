@@ -1,0 +1,84 @@
+#!/bin/bash
+# PackageKit waits for this script and all inherited output pipes. Keep it
+# file-only and launch a fully detached activation helper for launchd work.
+set +e
+exec >/tmp/sp1130n-postinstall.log 2>&1
+
+PREFIX="/Library/Application Support/sp1130n-escl"
+PLIST="/Library/LaunchDaemons/com.sp1130n.escl.plist"
+BACKUP="/tmp/sp1130n-escl-scanner.conf.bak"
+
+chmod 755 "$PREFIX" "$PREFIX/sp1130n-escl" 2>/dev/null
+chmod 644 "$PREFIX/scanner.conf" "$PLIST" 2>/dev/null
+
+PREV_HOST=""
+PREV_PORT=""
+PREV_HTTP=""
+if [ -f "$BACKUP" ]; then
+  PREV_HOST="$(sed -n 's/^host=//p' "$BACKUP" | tail -1 | tr -d '[:space:]')"
+  PREV_PORT="$(sed -n 's/^port=//p' "$BACKUP" | tail -1 | tr -d '[:space:]')"
+  PREV_HTTP="$(sed -n 's/^http_port=//p' "$BACKUP" | tail -1 | tr -d '[:space:]')"
+  rm -f "$BACKUP"
+fi
+
+NEW_UUID="$(uuidgen | tr 'A-Z' 'a-z')"
+{
+  echo "# Ricoh/PFU SP-1130N LAN eSCL bridge"
+  echo "# The scanner address is discovered at runtime and persisted here."
+  echo "host=${PREV_HOST}"
+  echo "port=${PREV_PORT:-16888}"
+  echo "http_port=${PREV_HTTP:-9400}"
+  echo "name=Ricoh SP-1130N"
+  echo "uuid=${NEW_UUID}"
+} > "$PREFIX/scanner.conf"
+chmod 644 "$PREFIX/scanner.conf"
+
+cat > "$PREFIX/activate.sh" <<'ACTIVATE'
+#!/bin/bash
+set +e
+exec >/tmp/sp1130n-activate.log 2>&1
+
+guard() {
+  local secs="$1"; shift
+  "$@" &
+  local pid=$! waited=0
+  while kill -0 "$pid" 2>/dev/null; do
+    if [ "$waited" -ge "$secs" ]; then
+      kill -9 "$pid" 2>/dev/null
+      wait "$pid" 2>/dev/null
+      return 124
+    fi
+    sleep 1
+    waited=$((waited + 1))
+  done
+  wait "$pid" 2>/dev/null
+}
+
+sleep 3
+
+# Remove an older per-user install for the currently logged-in user so it
+# cannot compete for the local eSCL port.
+CONSOLE_USER="$(stat -f %Su /dev/console 2>/dev/null)"
+CONSOLE_UID="$(stat -f %u /dev/console 2>/dev/null)"
+if [ -n "${CONSOLE_UID:-}" ]; then
+  guard 15 launchctl bootout "gui/$CONSOLE_UID/com.sp1130n.escl"
+  guard 15 launchctl bootout "gui/$CONSOLE_UID/com.sp1130n.escl9401"
+fi
+if [ -n "${CONSOLE_USER:-}" ] && [ "$CONSOLE_USER" != "root" ]; then
+  HOME_DIR="$(dscl . -read "/Users/$CONSOLE_USER" NFSHomeDirectory 2>/dev/null | awk '{print $2}')"
+  if [ -n "${HOME_DIR:-}" ]; then
+    rm -f "$HOME_DIR/Library/LaunchAgents/com.sp1130n.escl.plist"
+    rm -f "$HOME_DIR/Library/LaunchAgents/com.sp1130n.escl9401.plist"
+  fi
+fi
+
+guard 20 launchctl bootout system/com.sp1130n.escl
+guard 15 launchctl enable system/com.sp1130n.escl
+guard 20 launchctl bootstrap system /Library/LaunchDaemons/com.sp1130n.escl.plist
+guard 20 launchctl kickstart -k system/com.sp1130n.escl
+ACTIVATE
+
+chmod 755 "$PREFIX/activate.sh"
+/usr/bin/nohup "$PREFIX/activate.sh" </dev/null >/dev/null 2>&1 &
+disown 2>/dev/null
+exit 0
